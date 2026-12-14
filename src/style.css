@@ -1,0 +1,304 @@
+@import "tailwindcss";
+.app {
+  --green: #a3e635;
+  --panel: #202820;
+  --bg: #101410;
+  --muted: #b0bbaf;
+  --line: #354035;
+  --text: white;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+.light {
+  --green: #406900;
+  --panel: white;
+  --bg: #f3f6f0;
+  --muted: #526050;
+  --text: #101410;
+  --line: #dae2d6;
+}
+.wrap {
+  width: min(1060px, 92%);
+  margin: auto;
+}
+header,
+nav {
+  background: #101410;
+  color: white;
+}
+header {
+  border-bottom: 1px solid #303830;
+}
+header .wrap {
+  height: 74px;
+}
+.brand,
+h1,
+h2,
+b {
+  font:
+    800 30px/0.98 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  font-size: 26px;
+  letter-spacing: -0.4px;
+}
+.brand img {
+  margin-right: 5px;
+}
+.brand span,
+.hero span,
+nav [aria-current],
+nav a:hover,
+.settings:hover {
+  color: #a3e635;
+}
+.badge,
+.hero p {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #a3e635;
+}
+.badge {
+  background: #24331c;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.settings,
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 44px;
+}
+nav {
+  display: flex;
+  margin: auto;
+  gap: 22px;
+}
+nav a {
+  color: #c3ccc2;
+  font-weight: 600;
+  gap: 6px;
+  font-size: 14px;
+}
+nav [aria-current] {
+  box-shadow: inset 0 -3px #a3e635;
+}
+main {
+  padding: 30px 0 42px;
+  outline: none;
+}
+.hero {
+  background:
+    linear-gradient(90deg, #090e09 4%, transparent 78%),
+    #040604 url("/training.webp") right center/auto 115% no-repeat;
+  padding: 32px 4%;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: white;
+}
+.hero p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 2.5px;
+}
+.hero p:before {
+  content: "";
+  background: currentColor;
+  width: 28px;
+  height: 2px;
+}
+h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  line-height: 0.95;
+}
+.hero h1 {
+  transform: skew(-6deg);
+  margin: 14px 0 25px 6px;
+}
+.cta,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 18px;
+  font-weight: 700;
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--panel);
+}
+.cta,
+button[aria-pressed="true"],
+.week div div:has([stroke-width="3"]) {
+  background: #a3e635;
+  color: #101410;
+}
+.cta:hover {
+  background: #c2ff61;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+h2 {
+  font-size: 24px;
+  margin: 26px 0 13px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.stats,
+.week {
+  height: 132px;
+  align-items: center;
+}
+.stats > div {
+  flex: 1;
+  padding-left: 7%;
+}
+.stats > div + div {
+  border-left: 1px solid var(--line);
+}
+.stats svg,
+.row > svg:first-child {
+  color: var(--green);
+}
+b {
+  display: block;
+  font-size: 34px;
+  margin: 6px 0;
+}
+small,
+footer,
+.week {
+  color: var(--muted);
+  font-size: 13px;
+  display: block;
+}
+.week {
+  display: flex;
+  text-align: center;
+  justify-content: space-evenly;
+  font-weight: 600;
+}
+.week div div {
+  display: grid;
+  place-items: center;
+  margin-top: 12px;
+  width: clamp(31px, 9vw, 44px);
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.week svg {
+  width: 19px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  padding: 21px;
+  gap: 16px;
+  text-align: left;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row small {
+  margin-top: 4px;
+}
+a.row:hover,
+button:hover {
+  box-shadow: inset 0 0 0 1px var(--green);
+  border-radius: 14px;
+}
+footer {
+  text-align: center;
+  margin-top: 36px;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+:focus-visible {
+  outline: 3px solid #65adff;
+  outline-offset: 2px;
+}
+@media (max-width: 1000px) {
+  nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    gap: 0;
+    justify-content: space-evenly;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid #354035;
+  }
+  nav a {
+    flex: 1;
+    flex-direction: column;
+    height: 70px;
+    font-size: clamp(10px, 2.9vw, 13px);
+  }
+  main {
+    padding: 18px 0 calc(106px + env(safe-area-inset-bottom));
+  }
+  header .wrap {
+    height: 64px;
+  }
+}
+@media (max-width: 720px) {
+  .columns {
+    display: block;
+  }
+  .hero {
+    background-size:
+      cover,
+      auto 100%;
+    background-position:
+      center,
+      70% center;
+    background-image:
+      linear-gradient(90deg, #050905 0%, #050905b0 42%, transparent 95%),
+      url("/training.webp");
+    padding: 24px 18px;
+  }
+  .hero p {
+    font-size: 10px;
+  }
+  h2 {
+    margin-top: 21px;
+  }
+  button {
+    padding-inline: 11px;
+    font-size: 14px;
+  }
+  .stats,
+  .week {
+    height: 116px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .row {
+    padding: 17px;
+  }
+}
