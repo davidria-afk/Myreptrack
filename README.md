@@ -15,4 +15,4 @@ Personal fitness and strength training tracker with offline support and body com
 - [Test plan](TEST_PLAN.md)
 
 ## Status
-Design documentation only; implementation not started. Original app remains separate and has not been inspected or backed up. Supabase and Pages configuration reported by owner, not independently verified. Withings, email delivery, free daily backups and offline sync require validation. Never commit private data or secrets to this public repository.
+Phase 1 demo implemented. See [development status](DEVELOPMENT_STATUS.md) for setup, tests and limitations. Original app remains separate and has not been inspected or backed up. Pages workflow mode verified. Supabase configuration unverified. Withings, email delivery, free daily backups and offline sync require validation. Never commit private data or secrets to this public repository.
