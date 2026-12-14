@@ -12,26 +12,28 @@
     "smoke": "node smoke.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "*",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^0.515.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.515.0",
-    "recharts": "^3.1.0",
     "react-is": "^19.1.0",
-    "@fontsource/barlow-condensed": "*"
+    "recharts": "^3.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/vite": "^4.1.0",
-    "tailwindcss": "^4.1.0",
-    "vite": "^7.1.0",
-    "@vitejs/plugin-react": "^5.0.0",
-    "typescript": "^5.9.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5.0.0",
     "eslint": "^9",
-    "typescript-eslint": "^8",
-    "vitest": "^4",
     "playwright-core": "^1.55",
+    "prettier": "^3",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8",
+    "vite": "^7.1.0",
     "vite-plugin-pwa": "^1.1",
-    "prettier": "^3"
+    "vitest": "^4"
   }
 }
