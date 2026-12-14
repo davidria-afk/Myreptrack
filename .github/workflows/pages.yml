@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      publishable_key:
+        description: Supabase public sb_publishable_ key for the approved account build
+        required: false
+        type: string
       publish:
         description: Publish approved main to production
         required: true
@@ -30,6 +34,14 @@ jobs:
           npm run preview -- --host 127.0.0.1 --strictPort &
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/Myreptrack/
           CHROME_PATH="$(command -v google-chrome)" npm run smoke
+      - name: Verify invite-only Auth and build the account app
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        env:
+          VITE_SUPABASE_URL: https://czykelxkloskilkpcjvr.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.publishable_key }}
+        run: |
+          node scripts/check-auth.mjs
+          npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
         with:
