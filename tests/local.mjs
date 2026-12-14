@@ -81,6 +81,7 @@ async function followEmail(email, type) {
   const replay = await fetch(target, { redirect: "manual" });
   assert(replay.headers.get("location")?.includes("error"));
   console.log(type, "password set and token replay rejected");
+  return newPassword;
 }
 async function account(role) {
   const email = role + random + "@example.com";
@@ -94,8 +95,9 @@ async function account(role) {
   ids.push(user.id);
   ok(await service.from("members").insert({ id: user.id, role }));
   const db = client();
-  const { session } = ok(await db.auth.signInWithPassword({ email, password }));
+  ok(await db.auth.signInWithPassword({ email, password }));
   async function call(action, id, email) {
+    const { session } = ok(await db.auth.getSession());
     return (
       await fetch("http://127.0.0.1:8799", {
         method: "POST",
@@ -119,11 +121,21 @@ try {
   );
   assert(invited.pending);
   ids.push(invited.id);
+  // Local Auth limits invitations to one per second.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  assert.equal(await admin.call("invite", null, email), 200);
   await followEmail(email, "invite");
   ok(
     await client().auth.resetPasswordForEmail(admin.email, { redirectTo: app }),
   );
-  await followEmail(admin.email, "recovery");
+  const replacement = await followEmail(admin.email, "recovery");
+  ok(
+    await admin.db.auth.signInWithPassword({
+      email: admin.email,
+      password: replacement,
+    }),
+  );
+
   console.log("Registration disabled, invite created, member promotion denied");
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
   page.setDefaultTimeout(12000);
@@ -166,6 +178,14 @@ try {
   }
   assert.equal(await member.call("delete", member.id), 200);
   ids.splice(ids.indexOf(member.id), 1);
+  assert.equal(await admin.call("promote", invited.id), 200);
+  assert.equal(
+    ok(await admin.db.rpc("member_directory")).find(
+      (row) => row.id === invited.id,
+    ).role,
+    "admin",
+  );
+  console.log("Promotion and resend passed");
   console.log("Private storage, blocking, unblocking and self deletion passed");
 } finally {
   for (const id of ids) {
