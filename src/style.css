@@ -302,3 +302,39 @@ summary {
     padding: 17px;
   }
 }
+.account {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+}
+.account :is(input:not([type="checkbox"]), textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--muted);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 16px;
+}
+.account input[type="checkbox"] {
+  accent-color: var(--green);
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.account button:not(.cta) {
+  border: 1px solid var(--line);
+}
+.account button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.account .accent,
+.account [role="status"] {
+  color: var(--green);
+}
+.account h1 {
+  font-size: clamp(34px, 7vw, 52px);
+}
