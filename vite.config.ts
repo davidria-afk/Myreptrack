@@ -17,11 +17,14 @@ export default defineConfig({
         display: "standalone",
         background_color: "#101410",
         theme_color: "#101410",
-        icons: [192, 512].map((n) => ({
-          src: "icon-" + n + ".png",
-          sizes: n + "x" + n,
-          type: "image/png",
-        })),
+        icons: [192, 512].flatMap((n) =>
+          ["any", "maskable"].map((purpose) => ({
+            purpose,
+            src: (purpose === "any" ? "app-" : "maskable-") + n + ".png",
+            sizes: n + "x" + n,
+            type: "image/png",
+          })),
+        ),
       },
       workbox: {
         globPatterns: ["**/*.{html,js,css,woff2,webp,svg,png,webmanifest}"],
