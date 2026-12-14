@@ -1,6 +1,18 @@
 # MYREPTRACK development status
 
-## Phase 1 complete, awaiting review
+## Phase 2 implemented on development/phase-2, pending review
+
+Configured builds support email/password sign-in, optional persistent sessions, invite acceptance, recovery, password changes, private profiles, account deletion and admin management. The five fitness screens still use examples. The public deployment remains the phase 1 demo. See [local setup and release gates](supabase/README.md).
+
+The members table combines membership, activity, block state and a single role. Supabase Auth manages pending invitations and token expiry. No second invitation token store is needed. RLS uses live membership for private profile and photo access. Blocking revokes data access rather than deleting the Auth identity. The browser rechecks membership on focus. Unconfigured builds retain demo mode. This phase requires connectivity for account access. Offline workout support belongs to phase 3.
+
+### Validation
+
+Local ESLint, TypeScript, Deno type checking, eight Vitest tests, both production builds and the existing desktop/mobile offline demo checks passed. Both migrations applied to local Supabase. Synthetic tests with local Auth, Mailpit, Deno, PostgREST, Storage and Chromium verified signup denial, invitation and resend, password setup and recovery, rejection of reused links, mobile login and session reload, profile edits and isolation, promotion permissions, private downloads, block/unblock and self-deletion. The test reauthenticates after changing a password because Auth revoked the earlier session.
+
+No remote database or production secrets were used. Real email delivery, expired links on target devices, hosted Edge gateway configuration and deletion with owned photos remain release checks. The integration test runs the handler directly in Deno. Photo uploads in the UI and private workout tables are future phases. No real data until security review and approval.
+
+## Phase 1 published
 
 React 19, TypeScript, Vite, Tailwind and Recharts power a responsive demonstration. The five hash routes support Pages refreshes under /Myreptrack/. Settings persist Dutch or English and light or dark mode locally. The provisional logo and generated gym image are bundled locally. Dashboard, plan selection, exercise filters, progress, measurements and administration use fictional examples. Selecting a workout only previews it.
 
@@ -10,8 +22,8 @@ Use Node 24 and run `npm ci`, then `npm run dev`. Open the Vite origin at `/Myre
 
 Local lint, TypeScript, two Vitest tests and production build passed after clean installation. Chromium passed at 360 and 1280 px including workout preview, preferences, offline reload, filters, charts and navigation. The service worker precaches the shell. No offline workout storage exists yet. Physical Android/iOS installation, update behavior and a full accessibility audit remain unverified. npm reported deprecated ESLint 9 and transitive glob 11. Review upgrades before release.
 
-GitHub Pages reports workflow mode. CI verifies pull requests and main. Deployment requires manual dispatch on approved main with publish enabled. No deployment tested or performed. Protect the github-pages environment with reviewers before release where available.
+GitHub Pages reports workflow mode. CI verifies pull requests and main. Deployment requires manual dispatch on approved main with publish enabled. The phase 1 demo and subsequent icon update deployed successfully. Protect the github-pages environment with reviewers before release where available.
 
 ## Next steps
 
-After approval, begin phase 2 with isolated Supabase migrations, invitation-only auth, roles, private storage and cross-user RLS tests. Verify EU region and free tier separately. No production credentials are required here. Later phases cover real training, Dexie persistence and sync, statistics, measurements and photos, Withings feasibility, backup restore, email delivery and release validation. Resolve assisted and unilateral calculation rules before implementing statistics. The original app remains untouched.
+Review phase 2 and validate a separate hosted test instance before enabling accounts publicly. Verify EU region and free tier separately. No production credentials are required here. Later phases cover real training, Dexie persistence and sync, statistics, measurements and photos, Withings feasibility, backup restore, email delivery and release validation. Resolve assisted and unilateral calculation rules before implementing statistics. The original app remains untouched.
