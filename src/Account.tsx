@@ -163,27 +163,33 @@ export function Account({ member, t }: Props) {
       >
         {t("Afmelden", "Sign out")}
       </button>
-      {member.role === "member" && (
-        <button
-          disabled={busy}
-          onClick={() => {
-            if (
-              confirm(
-                t(
-                  "Account en profiel definitief verwijderen?",
-                  "Permanently delete account and profile?",
-                ),
-              )
-            )
-              void run(async () => {
-                await remove(member.id);
-                await api().auth.signOut({ scope: "local" });
-              });
-          }}
-        >
-          {t("Account verwijderen", "Delete account")}
-        </button>
+      {member.role === "admin" && (
+        <small>
+          {t(
+            "Stel voor verwijdering een tweede beheerder aan.",
+            "Appoint another administrator before deleting your account.",
+          )}
+        </small>
       )}
+      <button
+        disabled={busy}
+        onClick={() => {
+          if (
+            confirm(
+              t(
+                "Account en profiel definitief verwijderen?",
+                "Permanently delete account and profile?",
+              ),
+            )
+          )
+            void run(async () => {
+              await remove(member.id);
+              await api().auth.signOut({ scope: "local" });
+            });
+        }}
+      >
+        {t("Account verwijderen", "Delete account")}
+      </button>
     </section>
   );
 }

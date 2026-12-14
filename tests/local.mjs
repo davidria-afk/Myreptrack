@@ -1,0 +1,178 @@
+import { execFileSync, spawn } from "node:child_process";
+import { createClient } from "@supabase/supabase-js";
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+const env = JSON.parse(
+  execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }),
+);
+const url = "http://127.0.0.1:54321";
+assert.equal(env.API_URL, url);
+const origin = "http://127.0.0.1:5185";
+const app = origin + "/Myreptrack/";
+const auth = { autoRefreshToken: false, persistSession: false };
+const service = createClient(url, env.SERVICE_ROLE_KEY, { auth });
+const client = () => createClient(url, env.ANON_KEY, { auth });
+const random = crypto.randomUUID();
+const password = crypto.randomUUID();
+const ids = [];
+const edge = spawn(
+  "deno",
+  [
+    "eval",
+    "--no-lock",
+    "--node-modules-dir=manual",
+    'import {accounts} from "./supabase/functions/accounts/handler.ts"; Deno.serve({hostname:"127.0.0.1",port:8799},accounts)',
+  ],
+  {
+    env: {
+      ...process.env,
+      APP_URL: app,
+      SUPABASE_URL: url,
+      SUPABASE_SERVICE_ROLE_KEY: env.SERVICE_ROLE_KEY,
+    },
+    stdio: "inherit",
+  },
+);
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 5185, strictPort: true },
+  define: {
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(url),
+    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(
+      env.ANON_KEY,
+    ),
+  },
+});
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
+});
+function ok({ data, error }) {
+  if (error) throw Error(error.message);
+  return data;
+}
+async function followEmail(email, type) {
+  const mailbox = "http://127.0.0.1:54324/api/v1";
+  const messages = await (await fetch(mailbox + "/messages")).json();
+  const mail = messages.messages.find((m) =>
+    m.To.some((to) => to.Address === email),
+  );
+  assert(mail, "Expected a message in local Mailpit");
+  const content = await (await fetch(mailbox + "/message/" + mail.ID)).json();
+  const link = content.HTML.match(
+    /href="([^"]*\/verify\?[^"]*)"/,
+  )?.[1]?.replaceAll("&amp;", "&");
+  assert(link, "Missing verification link");
+  const target = new URL(link);
+  assert.equal(target.origin, url);
+  assert.equal(target.searchParams.get("type"), type);
+  const response = await fetch(target, { redirect: "manual" });
+  const callback = new URL(response.headers.get("location"));
+  assert(!callback.hash.includes("error"));
+  assert(callback.hash.includes("access_token="));
+  const page = await browser.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(app + callback.hash);
+  const newPassword = crypto.randomUUID();
+  await page.getByLabel(/Nieuw wachtwoord/).fill(newPassword);
+  await page.getByRole("button", { name: "Wachtwoord instellen" }).click();
+  await page.getByText("Start training").waitFor();
+  await page.close();
+  ok(await client().auth.signInWithPassword({ email, password: newPassword }));
+  const replay = await fetch(target, { redirect: "manual" });
+  assert(replay.headers.get("location")?.includes("error"));
+  console.log(type, "password set and token replay rejected");
+}
+async function account(role) {
+  const email = role + random + "@example.com";
+  const { user } = ok(
+    await service.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    }),
+  );
+  ids.push(user.id);
+  ok(await service.from("members").insert({ id: user.id, role }));
+  const db = client();
+  const { session } = ok(await db.auth.signInWithPassword({ email, password }));
+  async function call(action, id, email) {
+    return (
+      await fetch("http://127.0.0.1:8799", {
+        method: "POST",
+        headers: { authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ action, id, email }),
+      })
+    ).status;
+  }
+  return { id: user.id, email, db, call };
+}
+try {
+  await server.listen();
+  const admin = await account("admin");
+  const member = await account("member");
+  const email = "invite" + random + "@example.com";
+  assert((await client().auth.signUp({ email, password })).error);
+  assert.equal(await member.call("promote", member.id), 403);
+  assert.equal(await admin.call("invite", null, email), 200);
+  const invited = ok(await admin.db.rpc("member_directory")).find(
+    (row) => row.email === email,
+  );
+  assert(invited.pending);
+  ids.push(invited.id);
+  await followEmail(email, "invite");
+  ok(
+    await client().auth.resetPasswordForEmail(admin.email, { redirectTo: app }),
+  );
+  await followEmail(admin.email, "recovery");
+  console.log("Registration disabled, invite created, member promotion denied");
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  page.setDefaultTimeout(12000);
+  await page.goto(app);
+  await page.getByLabel("E-mail").fill(member.email);
+  await page.getByLabel("Wachtwoord", { exact: true }).fill(password);
+  await page.getByLabel("Aangemeld blijven").check();
+  await page.getByRole("button", { name: "Aanmelden" }).click();
+  await page.getByText("Start training").waitFor();
+  await page.reload();
+  await page.locator(".settings").click();
+  await page.getByLabel("Naam").fill("Testlid");
+  await page.getByText("Opslaan", { exact: true }).click();
+  await page.getByText("Gelukt.").waitFor();
+  assert.equal(
+    ok(await member.db.from("profiles").select().single()).display_name,
+    "Testlid",
+  );
+  assert.deepEqual(
+    ok(await admin.db.from("profiles").select().eq("id", member.id)),
+    [],
+  );
+  console.log("Mobile login, retained session and profile isolation passed");
+  const path = member.id + "/sample.png";
+  const bucket = "progress-photos";
+  ok(
+    await member.db.storage
+      .from(bucket)
+      .upload(path, new Uint8Array([1, 2]), { contentType: "image/png" }),
+  );
+  try {
+    ok(await member.db.storage.from(bucket).download(path));
+    assert((await admin.db.storage.from(bucket).download(path)).error);
+    assert.equal(await admin.call("block", member.id), 200);
+    assert.deepEqual(ok(await member.db.from("profiles").select()), []);
+    assert((await member.db.storage.from(bucket).download(path)).error);
+    assert.equal(await admin.call("unblock", member.id), 200);
+  } finally {
+    await service.storage.from(bucket).remove([path]);
+  }
+  assert.equal(await member.call("delete", member.id), 200);
+  ids.splice(ids.indexOf(member.id), 1);
+  console.log("Private storage, blocking, unblocking and self deletion passed");
+} finally {
+  for (const id of ids) {
+    await service.from("members").update({ role: "member" }).eq("id", id);
+    await service.auth.admin.deleteUser(id);
+  }
+  await browser.close();
+  await server.close();
+  edge.kill();
+}

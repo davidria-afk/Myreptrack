@@ -27,6 +27,9 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/20261214000100_accounts.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261214000200_admin_guard.sql", "utf8"),
+  );
   for (const id of [a, b, admin, outsider]) {
     await db.query("insert into auth.users(id) values($1)", [id]);
     if (id !== outsider)
@@ -40,7 +43,7 @@ beforeAll(async () => {
       a +
       "/private.jpg')",
   );
-}, 20000);
+}, 60000);
 afterAll(() => db.close());
 test("member can update own profile only and cannot elevate privileges", async () => {
   await login(a);
@@ -91,4 +94,14 @@ test("block revokes access even with existing session", async () => {
   await login(a);
   expect(await rows("select * from profiles")).toEqual([]);
   expect(await rows("select * from storage.objects")).toEqual([]);
+});
+test("last administrator cannot leave until another admin exists", async () => {
+  await db.exec("reset role");
+  await expect(
+    rows("delete from members where id='" + admin + "'"),
+  ).rejects.toThrow("Another active administrator");
+  await db.exec("update members set role='admin' where id='" + b + "'");
+  expect(
+    await rows("delete from members where id='" + admin + "' returning id"),
+  ).toEqual([{ id: admin }]);
 });

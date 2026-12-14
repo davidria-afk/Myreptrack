@@ -1,6 +1,6 @@
 import { Auth } from "./Auth";
 import { Account, Directory } from "./Account";
-import { configured, type Member } from "./client";
+import { configured, incomplete, type Member } from "./client";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -369,6 +369,15 @@ function App() {
       </div>
     );
   }
+  if (incomplete)
+    return (
+      <main role="alert">
+        {t(
+          "Onvolledige aanmeldconfiguratie",
+          "Incomplete sign-in configuration",
+        )}
+      </main>
+    );
   return configured ? (
     <div className={light ? "app light" : "app"}>
       <Auth language={() => language(!english)} t={t}>
