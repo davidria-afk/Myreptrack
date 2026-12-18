@@ -137,15 +137,15 @@ export function Account({ member, t }: Props) {
         >
           <label>
             {t(
-              "Nieuw wachtwoord (min. 12 tekens)",
-              "New password (min. 12 characters)",
+              "Nieuw wachtwoord (min. 8 tekens)",
+              "New password (min. 8 characters)",
             )}
             <input
               type="password"
               autoComplete="new-password"
               name="password"
               required
-              minLength={12}
+              minLength={8}
             />
           </label>
           <button disabled={busy}>{t("Wijzigen", "Change")}</button>
