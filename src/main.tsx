@@ -1,3 +1,4 @@
+import { ExerciseLibrary } from "./ExerciseLibrary";
 import { Auth } from "./Auth";
 import { Account, Directory } from "./Account";
 import { configured, incomplete, type Member } from "./client";
@@ -294,7 +295,11 @@ function App() {
                 </a>
               ))}
             </nav>
-            <span className="badge ml-auto">Demo</span>
+            <span className="badge ml-auto">
+              {member && ["settings", "admin", "exercises"].includes(page)
+                ? t("Account", "Account")
+                : "Demo"}
+            </span>
             <a className="settings" href="#settings" aria-label={names[5]}>
               <Settings />
             </a>
@@ -304,7 +309,12 @@ function App() {
           {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
           {page === "home" && <Dashboard t={t} />}
           {page === "training" && <Training t={t} />}
-          {page === "exercises" && <Exercises t={t} />}
+          {page === "exercises" &&
+            (member ? (
+              <ExerciseLibrary key={member.id} t={t} />
+            ) : (
+              <Exercises t={t} />
+            ))}
           {(page === "progress" || page === "body") && (
             <Suspense fallback="…">
               <Trends body={page === "body"} t={t} />
@@ -357,8 +367,8 @@ function App() {
           <footer>
             {member
               ? t(
-                  "Sportgegevens zijn fictief. Account en profiel zijn gekoppeld.",
-                  "Fitness data is synthetic. Account and profile are connected.",
+                  "Trainingen en metingen zijn voorbeelden. Je profiel en eigen oefeningen zijn privé.",
+                  "Workouts and measurements are examples. Your profile and personal exercises are private.",
                 )
               : t(
                   "Demo met fictieve gegevens · geen cloudsynchronisatie",
