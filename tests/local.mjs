@@ -72,8 +72,10 @@ async function followEmail(email, type) {
   const page = await browser.newPage();
   page.setDefaultTimeout(15000);
   await page.goto(app + callback.hash);
-  const newPassword = crypto.randomUUID();
-  await page.getByLabel(/Nieuw wachtwoord/).fill(newPassword);
+  const newPassword = crypto.randomUUID().slice(0, 8);
+  const field = page.getByLabel(/Nieuw wachtwoord/);
+  assert.equal(await field.getAttribute("minlength"), "8");
+  await field.fill(newPassword);
   await page.getByRole("button", { name: "Wachtwoord instellen" }).click();
   await page.getByText("Start training").waitFor();
   await page.close();

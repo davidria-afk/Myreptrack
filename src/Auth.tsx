@@ -165,15 +165,15 @@ export function Auth({
               <label>
                 {change
                   ? t(
-                      "Nieuw wachtwoord (min. 12 tekens)",
-                      "New password (min. 12 characters)",
+                      "Nieuw wachtwoord (min. 8 tekens)",
+                      "New password (min. 8 characters)",
                     )
                   : t("Wachtwoord", "Password")}
                 <input
                   type="password"
                   required
                   name="password"
-                  minLength={change ? 12 : 1}
+                  minLength={change ? 8 : 1}
                   autoComplete={change ? "new-password" : "current-password"}
                 />
               </label>
