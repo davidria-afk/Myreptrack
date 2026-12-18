@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-const redirectTo = Deno.env.get("APP_URL")!;
+const redirectTo = Deno.env.get("APP_URL") ?? "https://davidria-afk.github.io/Myreptrack/";
 const headers = {
   "Access-Control-Allow-Origin": new URL(redirectTo).origin,
   "Access-Control-Allow-Headers":

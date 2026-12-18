@@ -115,9 +115,10 @@ export function Auth({
               tell("");
               try {
                 if (reset) {
-                  await api().auth.resetPasswordForEmail(email, {
+                  const { error } = await api().auth.resetPasswordForEmail(email, {
                     redirectTo: callback,
                   });
+                  if (error) throw error;
                   tell(
                     t(
                       "Als je account bestaat, controleer dan je mailbox.",
