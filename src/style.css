@@ -307,6 +307,8 @@ summary {
   gap: 14px;
   padding: 22px;
 }
+.library select,
+.library input,
 .account :is(input:not([type="checkbox"]), textarea) {
   display: block;
   width: 100%;
@@ -337,4 +339,13 @@ summary {
 }
 .account h1 {
   font-size: clamp(34px, 7vw, 52px);
+}
+.library {
+  overflow-wrap: anywhere;
+}
+.library :is(select, input, textarea, form, label, span) {
+  min-width: 0;
+}
+.library .row {
+  border-radius: 0;
 }

@@ -27,3 +27,7 @@ GitHub Pages reports workflow mode. CI verifies pull requests and main. Deployme
 ## Next steps
 
 Review phase 2 and validate a separate hosted test instance before enabling accounts publicly. Verify EU region and free tier separately. No production credentials are required here. Later phases cover real training, Dexie persistence and sync, statistics, measurements and photos, Withings feasibility, backup restore, email delivery and release validation. Resolve assisted and unilateral calculation rules before implementing statistics. The original app remains untouched.
+
+## Phase 3A — exercise library
+
+Account builds need migration 20261218000100 after both account migrations. Apply only that new migration on an existing phase 2 database. The online library includes 20 shared exercises, personal copies, editing, search, filters, favorites, archival and restoration. Private settings and notes share a text field in exercise_preferences alongside the favorite flag. Exercise edits check revision IDs. Concurrent changes to the same preference field use last write wins. Demo builds still use fixtures. Later work includes photo upload and purge, publication proposals, offline sync, quick logging and training-derived history, sorting and weights.

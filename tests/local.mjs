@@ -161,6 +161,44 @@ try {
     [],
   );
   console.log("Mobile login, retained session and profile isolation passed");
+  await page.locator('a[href="#exercises"]').click();
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.getByText("Bench press", { exact: false }).first().waitFor();
+  await click("Nieuwe oefening");
+  await page.getByLabel("Naam").fill("Test curl");
+  await page.getByLabel("Spiergroep").selectOption("biceps");
+  await page.getByLabel("Materiaal").fill("Cable");
+  await click("Opslaan");
+  await click("Favoriet");
+  await page.getByLabel(/Privénotities/).fill("Stand 4");
+  await click("Notities opslaan");
+  await click("Bewerken");
+  await page.getByLabel("Naam").fill("Test curl 2");
+  await click("Opslaan");
+  await page.getByRole("heading", { name: "Test curl 2" }).waitFor();
+  await page.reload();
+  await click("Favorieten");
+  await page.getByRole("button", { name: /Test curl 2/ }).click();
+  assert.equal(await page.getByLabel(/Privénotities/).inputValue(), "Stand 4");
+  assert.deepEqual(
+    ok(await admin.db.from("exercise_preferences").select()),
+    [],
+  );
+  assert.deepEqual(
+    ok(await admin.db.from("exercises").select().eq("owner_id", member.id)),
+    [],
+  );
+  await click("Archiveren");
+  await click("Archief");
+  await page.getByRole("button", { name: /Test curl 2/ }).click();
+  await click("Herstellen");
+  await page.getByRole("button", { name: /Test curl 2/ }).waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   const path = member.id + "/sample.png";
   const bucket = "progress-photos";
   ok(
