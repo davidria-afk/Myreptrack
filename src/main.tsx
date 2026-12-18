@@ -1,3 +1,6 @@
+import { Auth } from "./Auth";
+import { Account, Directory } from "./Account";
+import { configured, incomplete, type Member } from "./client";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -265,84 +268,124 @@ function App() {
     document.documentElement.lang = localStorage.lang = english ? "en" : "nl";
     localStorage.theme = light ? "light" : "dark";
   }, [english, light]);
-  return (
-    <div className={light ? "app light" : "app"}>
-      <header>
-        <div className="wrap flex items-center gap-2">
-          <a href="#home" className="brand">
-            <img
-              width="42"
-              height="42"
-              alt=""
-              src={import.meta.env.BASE_URL + "logo.svg"}
-            />
-            MYREP<span>TRACK</span>
-          </a>
-          <nav>
-            {icons.map((Icon, i) => (
-              <a
-                key={i}
-                href={"#" + routes[i]}
-                aria-current={page === routes[i] ? "page" : undefined}
-              >
-                <Icon size={21} />
-                {names[i]}
-              </a>
-            ))}
-          </nav>
-          <span className="badge ml-auto">Demo</span>
-          <a className="settings" href="#settings" aria-label={names[5]}>
-            <Settings />
-          </a>
-        </div>
-      </header>
-      <main className="wrap" tabIndex={-1}>
-        {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
-        {page === "home" && <Dashboard t={t} />}
-        {page === "training" && <Training t={t} />}
-        {page === "exercises" && <Exercises t={t} />}
-        {(page === "progress" || page === "body") && (
-          <Suspense fallback="…">
-            <Trends body={page === "body"} t={t} />
-          </Suspense>
-        )}
-        {page === "settings" && (
-          <div className="panel mt-6">
-            <button className="row w-full" onClick={() => language(!english)}>
-              {t("Taal", "Language")}
-              <strong className="ml-auto">
-                {english ? "English" : "Nederlands"} ⇄
-              </strong>
-            </button>
-            <button className="row w-full" onClick={() => theme(!light)}>
-              {t("Thema", "Theme")}
-              <strong className="ml-auto">
-                {light ? t("Licht", "Light") : t("Donker", "Dark")} ⇄
-              </strong>
-            </button>
-            <Row icon={Shield} label={names[6]} value="Demo" href="#admin" />
+  function render(member?: Member) {
+    return (
+      <div className={light ? "app light" : "app"}>
+        <header>
+          <div className="wrap flex items-center gap-2">
+            <a href="#home" className="brand">
+              <img
+                width="42"
+                height="42"
+                alt=""
+                src={import.meta.env.BASE_URL + "logo.svg"}
+              />
+              MYREP<span>TRACK</span>
+            </a>
+            <nav>
+              {icons.map((Icon, i) => (
+                <a
+                  key={i}
+                  href={"#" + routes[i]}
+                  aria-current={page === routes[i] ? "page" : undefined}
+                >
+                  <Icon size={21} />
+                  {names[i]}
+                </a>
+              ))}
+            </nav>
+            <span className="badge ml-auto">Demo</span>
+            <a className="settings" href="#settings" aria-label={names[5]}>
+              <Settings />
+            </a>
           </div>
-        )}
-        {page === "admin" && (
-          <div className="panel mt-6">
-            <Row
-              icon={Shield}
-              label={t("Gebruikers", "Users")}
-              value={t(
-                "3 fictieve accounts · alleen weergave",
-                "3 fictional accounts · read only",
-              )}
-            />
-          </div>
-        )}
-        <footer>
-          {t(
-            "Demo met fictieve gegevens · geen cloudsynchronisatie",
-            "Demo with synthetic data · no cloud sync",
+        </header>
+        <main className="wrap" tabIndex={-1}>
+          {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
+          {page === "home" && <Dashboard t={t} />}
+          {page === "training" && <Training t={t} />}
+          {page === "exercises" && <Exercises t={t} />}
+          {(page === "progress" || page === "body") && (
+            <Suspense fallback="…">
+              <Trends body={page === "body"} t={t} />
+            </Suspense>
           )}
-        </footer>
+          {page === "settings" && (
+            <div className="panel mt-6">
+              <button className="row w-full" onClick={() => language(!english)}>
+                {t("Taal", "Language")}
+                <strong className="ml-auto">
+                  {english ? "English" : "Nederlands"} ⇄
+                </strong>
+              </button>
+              <button className="row w-full" onClick={() => theme(!light)}>
+                {t("Thema", "Theme")}
+                <strong className="ml-auto">
+                  {light ? t("Licht", "Light") : t("Donker", "Dark")} ⇄
+                </strong>
+              </button>
+              {member && <Account member={member} t={t} />}
+              {(!member || member.role === "admin") && (
+                <Row
+                  icon={Shield}
+                  label={names[6]}
+                  value={member ? "" : "Demo"}
+                  href="#admin"
+                />
+              )}
+            </div>
+          )}
+          {page === "admin" &&
+            member &&
+            (member.role === "admin" ? (
+              <Directory t={t} member={member} />
+            ) : (
+              <p>{t("Geen toegang", "Access denied")}</p>
+            ))}
+          {page === "admin" && !member && (
+            <div className="panel mt-6">
+              <Row
+                icon={Shield}
+                label={t("Gebruikers", "Users")}
+                value={t(
+                  "3 fictieve accounts · alleen weergave",
+                  "3 fictional accounts · read only",
+                )}
+              />
+            </div>
+          )}
+          <footer>
+            {member
+              ? t(
+                  "Sportgegevens zijn fictief. Account en profiel zijn gekoppeld.",
+                  "Fitness data is synthetic. Account and profile are connected.",
+                )
+              : t(
+                  "Demo met fictieve gegevens · geen cloudsynchronisatie",
+                  "Demo with synthetic data · no cloud sync",
+                )}
+          </footer>
+        </main>
+      </div>
+    );
+  }
+  if (incomplete)
+    return (
+      <main role="alert">
+        {t(
+          "Onvolledige aanmeldconfiguratie",
+          "Incomplete sign-in configuration",
+        )}
       </main>
+    );
+  return configured ? (
+    <div className={light ? "app light" : "app"}>
+      <Auth language={() => language(!english)} t={t}>
+        {(member) => render(member)}
+      </Auth>
     </div>
+  ) : (
+    render()
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
