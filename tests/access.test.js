@@ -30,6 +30,9 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/20261214000200_admin_guard.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261218000100_exercises.sql", "utf8"),
+  );
   for (const id of [a, b, admin, outsider]) {
     await db.query("insert into auth.users(id) values($1)", [id]);
     if (id !== outsider)
@@ -45,6 +48,33 @@ beforeAll(async () => {
   );
 }, 60000);
 afterAll(() => db.close());
+test("private exercises and preferences stay private, shared rows are immutable", async () => {
+  await login(a);
+  const [{ id }] = await rows(
+    "insert into exercises(name,muscle,equipment,weight_mode) values ('Curl','biceps','Cable','total') returning id",
+  );
+  await db.exec(
+    "insert into exercise_preferences(exercise_id,notes) select id,'private' from exercises",
+  );
+  expect(await rows("update exercises set archived=true returning id")).toEqual(
+    [{ id }],
+  );
+  for (const user of [b, admin]) {
+    await login(user);
+    expect(await rows("select * from exercises")).toHaveLength(20);
+    expect(await rows("select * from exercise_preferences")).toEqual([]);
+    expect(await rows("update exercises set name='x' returning id")).toEqual(
+      [],
+    );
+    await expect(
+      rows(
+        "insert into exercise_preferences(exercise_id) values ('" + id + "')",
+      ),
+    ).rejects.toThrow();
+  }
+  await login(outsider);
+  expect(await rows("select * from exercises")).toEqual([]);
+});
 test("member can update own profile only and cannot elevate privileges", async () => {
   await login(a);
   expect(await rows("update profiles set age=30 returning id")).toEqual([
