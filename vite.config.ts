@@ -9,6 +9,7 @@ export default defineConfig({
     tailwind(),
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: false,
       manifest: {
         name: "MYREPTRACK",
         short_name: "MYREPTRACK",
@@ -27,6 +28,8 @@ export default defineConfig({
         ),
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{html,js,css,woff2,webp,svg,png,webmanifest}"],
       },
     }),
