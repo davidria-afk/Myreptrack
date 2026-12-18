@@ -28,6 +28,8 @@ export default defineConfig({
         ),
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{html,js,css,woff2,webp,svg,png,webmanifest}"],
       },
     }),
