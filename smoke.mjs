@@ -21,6 +21,8 @@ try {
     await p.getByText("Vrije training").click();
     await p.getByText(/Geen vaste/).waitFor();
     await p.locator(".settings").click();
+    await p.getByText("Controleer op updates").click();
+    await p.getByText("Geen nieuwe update gevonden.").waitFor();
     await p.getByText("Taal").click();
     await p.getByText("Theme").click();
     await context.setOffline(true);

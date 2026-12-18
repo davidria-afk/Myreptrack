@@ -1,3 +1,4 @@
+import { AppUpdate } from "./AppUpdate";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { Auth } from "./Auth";
 import { Account, Directory } from "./Account";
@@ -306,6 +307,7 @@ function App() {
           </div>
         </header>
         <main className="wrap" tabIndex={-1}>
+          <AppUpdate t={t} settings={page === "settings"} />
           {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
           {page === "home" && <Dashboard t={t} />}
           {page === "training" && <Training t={t} />}
@@ -399,3 +401,14 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker
+      .register(import.meta.env.BASE_URL + "sw.js", {
+        scope: import.meta.env.BASE_URL,
+        updateViaCache: "none",
+      })
+      .catch(() => {});
+  });
+}

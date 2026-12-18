@@ -9,6 +9,7 @@ export default defineConfig({
     tailwind(),
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: false,
       manifest: {
         name: "MYREPTRACK",
         short_name: "MYREPTRACK",

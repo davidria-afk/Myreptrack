@@ -18,6 +18,8 @@ permissions:
   contents: read
 jobs:
   verify:
+    outputs:
+      bundle: ${{ steps.account.outputs.bundle }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +44,8 @@ jobs:
         run: |
           node scripts/check-auth.mjs
           npm run build
+          echo "bundle=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"
+        id: account
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
         with:
@@ -56,3 +60,20 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/deploy-pages@v4
+      - name: Confirm the hosted account bundle contains the library
+        env:
+          BUNDLE: ${{ needs.verify.outputs.bundle }}
+        run: |
+          site="https://davidria-afk.github.io/Myreptrack/"
+          test -n "$BUNDLE"
+          for attempt in {1..12}; do
+            if curl -fsS "$site?release=$GITHUB_SHA-$attempt" -o page.html &&
+               grep -Fq "/Myreptrack/assets/$BUNDLE" page.html &&
+               curl -fsS "${site}assets/$BUNDLE" -o app.js &&
+               grep -Fq 'Nieuwe oefening' app.js &&
+               grep -Fq 'czykelxkloskilkpcjvr.supabase.co' app.js; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
