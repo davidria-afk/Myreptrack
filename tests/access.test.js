@@ -33,6 +33,9 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/20261218000100_exercises.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261221000100_plans.sql", "utf8"),
+  );
   for (const id of [a, b, admin, outsider]) {
     await db.query("insert into auth.users(id) values($1)", [id]);
     if (id !== outsider)
@@ -115,6 +118,44 @@ test("uninvited user has no profile or storage access", async () => {
     ),
   ).rejects.toThrow();
 });
+test("plans enforce ownership, atomic edits, valid targets and revision checks", async () => {
+  await login(a);
+  const [{ id }] = await rows(
+    "insert into exercises(name,muscle,equipment,weight_mode) values ('Press','chest','Cable','total') returning id",
+  );
+  const item = {
+    exercise_id: id,
+    target_sets: 3,
+    reps_min: 8,
+    reps_max: 12,
+    rest_seconds: 60,
+  };
+  const save = async (plan, rev = null, items = [item]) =>
+    (
+      await db.query("select save_plan($1,$2,'A','',$3) as rev", [
+        plan,
+        rev,
+        JSON.stringify(items),
+      ])
+    ).rows[0].rev;
+  const rev = await save(a);
+  await expect(
+    save(a, rev, [item, { ...item, reps_max: 5 }]),
+  ).rejects.toThrow();
+  expect(await rows("select position from workout_plan_exercises")).toEqual([
+    { position: 1 },
+  ]);
+  const next = await save(a, rev, [item, item]);
+  await expect(save(a, rev)).rejects.toThrow("Plan changed");
+  for (const user of [admin, b, outsider]) {
+    await login(user);
+    expect(await rows("select * from workout_plans")).toEqual([]);
+    expect(await rows("select * from workout_plan_exercises")).toEqual([]);
+    await expect(save(a, next)).rejects.toThrow();
+    await expect(save(user)).rejects.toThrow();
+    await expect(rows("delete from workout_plan_exercises")).rejects.toThrow();
+  }
+});
 test("block revokes access even with existing session", async () => {
   await login(a);
   expect(await rows("select * from storage.objects")).toHaveLength(1);
@@ -123,6 +164,7 @@ test("block revokes access even with existing session", async () => {
   );
   await login(a);
   expect(await rows("select * from profiles")).toEqual([]);
+  expect(await rows("select * from workout_plans")).toEqual([]);
   expect(await rows("select * from storage.objects")).toEqual([]);
 });
 test("last administrator cannot leave until another admin exists", async () => {
