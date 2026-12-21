@@ -307,6 +307,7 @@ summary {
   gap: 14px;
   padding: 22px;
 }
+.plans select,
 .library select,
 .library input,
 .account :is(input:not([type="checkbox"]), textarea) {
@@ -348,4 +349,14 @@ summary {
 }
 .library .row {
   border-radius: 0;
+}
+.plans {
+  overflow-wrap: anywhere;
+}
+.plans :is(input, label, select, textarea, .panel, span) {
+  min-width: 0;
+}
+.plans button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

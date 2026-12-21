@@ -1,3 +1,4 @@
+import { Plans } from "./Plans";
 import { AppUpdate } from "./AppUpdate";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { Auth } from "./Auth";
@@ -297,7 +298,8 @@ function App() {
               ))}
             </nav>
             <span className="badge ml-auto">
-              {member && ["settings", "admin", "exercises"].includes(page)
+              {member &&
+              ["settings", "admin", "exercises", "training"].includes(page)
                 ? t("Account", "Account")
                 : "Demo"}
             </span>
@@ -310,7 +312,8 @@ function App() {
           <AppUpdate t={t} settings={page === "settings"} />
           {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
           {page === "home" && <Dashboard t={t} />}
-          {page === "training" && <Training t={t} />}
+          {page === "training" &&
+            (member ? <Plans key={member.id} t={t} /> : <Training t={t} />)}
           {page === "exercises" &&
             (member ? (
               <ExerciseLibrary owner={member.id} key={member.id} t={t} />
@@ -369,8 +372,8 @@ function App() {
           <footer>
             {member
               ? t(
-                  "Trainingen en metingen zijn voorbeelden. Je profiel en eigen oefeningen zijn privé.",
-                  "Workouts and measurements are examples. Your profile and personal exercises are private.",
+                  "Statistieken en metingen zijn voorbeelden. Je schema’s en eigen oefeningen zijn privé.",
+                  "Stats and measurements are examples. Your plans and personal exercises are private.",
                 )
               : t(
                   "Demo met fictieve gegevens · geen cloudsynchronisatie",

@@ -31,3 +31,7 @@ Review phase 2 and validate a separate hosted test instance before enabling acco
 ## Phase 3A — exercise library
 
 Account builds need migration 20261218000100 after both account migrations. Apply only that new migration on an existing phase 2 database. The online library includes 20 shared exercises, personal copies, editing, search, filters, favorites, archival and restoration. Private settings and notes share a text field in exercise_preferences alongside the favorite flag. Exercise edits check revision IDs. Concurrent changes to the same preference field use last write wins. Demo builds still use fixtures. Later work includes photo upload and purge, publication proposals, offline sync, quick logging and training-derived history, sorting and weights.
+
+## Phase 3B — private workout plans
+
+Apply 20261221000100_plans.sql after exercises. Online members can create and edit plans, copy them, use three editable presets, reorder shared and personal exercises and set fixed or ranged reps and per-exercise rest in seconds. Presets resolve the seeded shared names and are hidden if a dependency is unavailable. Initial values are 3 sets of 10 and 90 seconds of rest. Saving checks membership and revision and commits ordered items together. Archived exercises stay visible in plans but must be restored or removed before editing can be saved. Edits are in memory until saved. Session recording, timers, offline training and calendar scheduling are separate steps. Demo builds still show sample training.

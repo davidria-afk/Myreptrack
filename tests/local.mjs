@@ -261,6 +261,50 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await page.locator('nav a[href="#training"]').click();
+  await click("Nieuw schema");
+  await page.getByLabel("Schemanaam").fill("Testplan");
+  for (const name of ["Bench press", "Test curl 2"]) {
+    await page.getByRole("searchbox").fill(name);
+    await page.getByRole("combobox").selectOption({ index: 1 });
+    await click("Toevoegen");
+  }
+  await page.getByLabel("Sets", { exact: true }).last().fill("4");
+  await page.getByLabel("Herhalingen", { exact: true }).last().fill("8");
+  await page.getByLabel("Max. (optioneel)").last().fill("12");
+  await page.getByLabel("Rust (sec.)").last().fill("45");
+  await page.getByRole("button", { name: "Omhoog" }).last().click();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await click("Schema opslaan");
+  await page.getByText("Schema opgeslagen.").waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: /Testplan/ }).click();
+  assert.match(
+    await page.locator(".plans li").first().innerText(),
+    /Test curl 2.*\n?4 × 8–12 · 45 s rust/s,
+  );
+  await click("Kopiëren");
+  await page.getByRole("button", { name: "Verwijderen" }).first().click();
+  await click("Schema opslaan");
+  await page.getByText("Schema opgeslagen.").waitFor();
+  await click("Bewerken");
+  await page.getByLabel("Schemanaam").fill("Plan B");
+  await click("Schema opslaan");
+  await page.getByText("Schema opgeslagen.").waitFor();
+  assert.equal(ok(await member.db.from("workout_plans").select()).length, 2);
+  assert.equal(
+    ok(await member.db.from("workout_plan_exercises").select()).length,
+    3,
+  );
+  assert.deepEqual(ok(await admin.db.from("workout_plans").select()), []);
+  assert.deepEqual(
+    ok(await admin.db.from("workout_plan_exercises").select()),
+    [],
+  );
   const path = member.id + "/sample.png";
   const bucket = "progress-photos";
   ok(
