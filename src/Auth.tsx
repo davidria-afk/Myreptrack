@@ -1,3 +1,4 @@
+import { active, pending } from "./workout";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   api,
@@ -44,12 +45,26 @@ export function Auth({
     if (!id) return;
     let valid = true;
     async function check() {
-      const { data } = await api()
+      if (!navigator.onLine) {
+        const owner = id!;
+        const stored = await Promise.all([
+          active.get(owner),
+          pending(owner),
+        ]).catch(() => null);
+        if (!valid) return;
+        if (stored && (stored[0] || stored[1].length)) {
+          setMember({ id: owner, role: "member", blocked: false });
+          deny(false);
+        }
+        return;
+      }
+      const { data, error } = await api()
         .from("members")
         .select("id,role,blocked")
         .eq("id", id)
         .single();
       if (!valid) return;
+      if (error && !navigator.onLine) return;
       if (!data || data.blocked) {
         deny(true);
         setMember(undefined);
@@ -61,9 +76,11 @@ export function Auth({
     }
     void check();
     window.addEventListener("focus", check);
+    window.addEventListener("online", check);
     return () => {
       valid = false;
       window.removeEventListener("focus", check);
+      window.removeEventListener("online", check);
     };
   }, [id]);
   if (member && member.id === id && mode !== "change") return children(member);
@@ -115,9 +132,12 @@ export function Auth({
               tell("");
               try {
                 if (reset) {
-                  const { error } = await api().auth.resetPasswordForEmail(email, {
-                    redirectTo: callback,
-                  });
+                  const { error } = await api().auth.resetPasswordForEmail(
+                    email,
+                    {
+                      redirectTo: callback,
+                    },
+                  );
                   if (error) throw error;
                   tell(
                     t(

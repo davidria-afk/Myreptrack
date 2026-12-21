@@ -9,21 +9,22 @@ import {
 } from "lucide-react";
 import { api, type Translate } from "./client";
 
-type Exercise = {
+export type Exercise = {
   id: string;
   name: string;
   equipment: string;
+  weight_mode: string;
   archived: boolean;
   owner_id: string | null;
 };
-type Target = {
+export type Target = {
   exercise_id: string;
   target_sets: number;
   reps_min: number;
   reps_max: number;
   rest_seconds: number;
 };
-type Plan = {
+export type Plan = {
   id: string;
   name: string;
   description: string;
@@ -64,7 +65,15 @@ const templates = [
   ["Leg press", "Lat pulldown", "Push-up", "Crunch"],
 ];
 
-export function Plans({ t }: { t: Translate }) {
+export function Plans({
+  t,
+  start,
+  last,
+}: {
+  t: Translate;
+  start: (library: Exercise[], plan?: Plan, repeat?: boolean) => void;
+  last?: string;
+}) {
   const [library, setLibrary] = useState<Exercise[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [pending, setPending] = useState(true);
@@ -85,7 +94,7 @@ export function Plans({ t }: { t: Translate }) {
       for (let offset = 0; ; offset += 500) {
         const { data, error } = await api()
           .from("exercises")
-          .select("id,name,equipment,archived,owner_id")
+          .select("id,name,equipment,archived,owner_id,weight_mode")
           .order("name")
           .order("id")
           .range(offset, offset + 499);
@@ -199,6 +208,14 @@ export function Plans({ t }: { t: Translate }) {
   if (!selected)
     return (
       <section className="plans my-5 grid gap-5">
+        <button className="cta" onClick={() => start(library)}>
+          {t("Vrije training", "Free workout")}
+        </button>
+        {last && (
+          <button onClick={() => start(library, undefined, true)}>
+            {t("Herhaal", "Repeat")} · {last}
+          </button>
+        )}
         <button
           className="cta justify-self-start"
           onClick={() => show(empty(), true)}
@@ -467,6 +484,15 @@ export function Plans({ t }: { t: Translate }) {
       </button>
       <p role="status">{message}</p>
       <h2>{selected.name}</h2>
+      <button
+        className="cta"
+        disabled={selected.items.some(
+          (i) => exercises.get(i.exercise_id)?.archived !== false,
+        )}
+        onClick={() => start(library, selected)}
+      >
+        {t("Training starten", "Start workout")}
+      </button>
       <p className="whitespace-pre-wrap">{selected.description}</p>
       <ol className="panel">
         {selected.items.map((item, i) => {

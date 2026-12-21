@@ -305,6 +305,57 @@ try {
     ok(await admin.db.from("workout_plan_exercises").select()),
     [],
   );
+  await click("Training starten");
+  await page.getByLabel("kg", { exact: true }).first().fill("32,5");
+  await page.getByLabel("Herhalingen", { exact: true }).first().fill("9");
+  await click("Set 1");
+  await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
+  await click("Stop");
+  await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
+  await page.reload();
+  await page.locator('button[aria-label="Set 1"][aria-pressed=true]').waitFor();
+  assert.equal(
+    await page.getByLabel("kg", { exact: true }).first().inputValue(),
+    "32,5",
+  );
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.context().setOffline(true);
+  await page.getByLabel("kg", { exact: true }).nth(1).fill("33");
+  await click("Set 2");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Afronden/ }).click();
+  await page.getByText("Training voltooid").waitFor();
+  assert.equal(ok(await member.db.from("workout_sessions").select()).length, 0);
+  await page.context().setOffline(false);
+  await page
+    .getByText("Trainingen gesynchroniseerd", { exact: true })
+    .waitFor();
+  const sessions = ok(await member.db.from("workout_sessions").select());
+  assert.equal(sessions.length, 1);
+  assert.deepEqual(sessions[0].items[0].sets, [
+    { kg: 32.5, reps: 9 },
+    { kg: 33, reps: 10 },
+  ]);
+  assert.deepEqual(ok(await admin.db.from("workout_sessions").select()), []);
+  await click("Terug");
+  await page.getByRole("button", { name: /Herhaal · Plan B/ }).click();
+  assert.equal(
+    await page.getByLabel("kg", { exact: true }).first().inputValue(),
+    "32.5",
+  );
+  page.once("dialog", (d) => d.accept());
+  await click("Training weggooien");
+  await click("Vrije training");
+  await page.getByRole("combobox").selectOption({ index: 1 });
+  await click("Toevoegen");
+  await click("+ Set");
+  await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
+  page.once("dialog", (d) => d.accept());
+  await click("Training weggooien");
   const path = member.id + "/sample.png";
   const bucket = "progress-photos";
   ok(

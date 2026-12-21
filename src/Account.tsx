@@ -1,3 +1,4 @@
+import { active, pending } from "./workout";
 import { useEffect, useState } from "react";
 import { api, type Translate, type Member } from "./client";
 type Props = { t: Translate; member: Member };
@@ -156,6 +157,17 @@ export function Account({ member, t }: Props) {
         disabled={busy}
         onClick={() =>
           run(async () => {
+            if (
+              ((await active.get(member.id)) ||
+                (await pending(member.id)).length) &&
+              !confirm(
+                t(
+                  "Je training staat nog op dit toestel. Meld hier opnieuw aan om ze te hervatten of te synchroniseren. Toch afmelden?",
+                  "Your workout is still on this device. Sign in here again to resume or sync. Sign out anyway?",
+                ),
+              )
+            )
+              return;
             const { error } = await api().auth.signOut({ scope: "local" });
             if (error) throw error;
           })

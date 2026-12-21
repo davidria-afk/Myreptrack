@@ -1,4 +1,4 @@
-import { Plans } from "./Plans";
+import { TrainingHub } from "./TrainingHub";
 import { AppUpdate } from "./AppUpdate";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { Auth } from "./Auth";
@@ -313,7 +313,11 @@ function App() {
           {page !== "home" && <h1>{names[routes.indexOf(page)]}</h1>}
           {page === "home" && <Dashboard t={t} />}
           {page === "training" &&
-            (member ? <Plans key={member.id} t={t} /> : <Training t={t} />)}
+            (member ? (
+              <TrainingHub owner={member.id} key={member.id} t={t} />
+            ) : (
+              <Training t={t} />
+            ))}
           {page === "exercises" &&
             (member ? (
               <ExerciseLibrary owner={member.id} key={member.id} t={t} />
