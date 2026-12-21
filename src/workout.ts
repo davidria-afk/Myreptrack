@@ -22,6 +22,7 @@ export type Draft = {
   name: string;
   index: number;
   until: number;
+  restFrom?: { index: number; set: number };
   library: Exercise[];
   items: Movement[];
 };
