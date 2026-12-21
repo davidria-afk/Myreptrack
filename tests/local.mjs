@@ -165,6 +165,68 @@ try {
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   await page.getByText("Bench press", { exact: false }).first().waitFor();
+  const shared = ok(
+    await member.db
+      .from("exercises")
+      .select("id")
+      .eq("name", "Bench press")
+      .single(),
+  );
+  const photoPath = member.id + "/" + shared.id + ".jpg";
+  const equipment = "equipment-photos";
+  const ownPhotos = member.db.storage.from(equipment);
+  const adminPhotos = admin.db.storage.from(equipment);
+  async function attach(width, height, camera = false) {
+    const base64 = await page.evaluate(
+      ([w, h]) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        return canvas.toDataURL().split(",")[1];
+      },
+      [width, height],
+    );
+    const file = page.locator(
+      camera
+        ? 'input[capture="environment"]'
+        : "input[type=file]:not([capture])",
+    );
+    await file.setInputFiles({
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(base64, "base64"),
+    });
+    await page.getByText("Foto opgeslagen.").waitFor();
+    await page.waitForFunction(
+      ([w, h]) => {
+        const img = document.querySelector("fieldset img");
+        return img?.naturalWidth === w && img?.naturalHeight === h;
+      },
+      [width / 2, height / 2],
+    );
+  }
+  await page.getByRole("button", { name: /Bench press/ }).click();
+  await attach(1600, 800);
+  const jpeg = ok(await ownPhotos.download(photoPath));
+  assert.equal(jpeg.type, "image/jpeg");
+  assert((await adminPhotos.download(photoPath)).error);
+  assert((await adminPhotos.upload(photoPath, jpeg, { upsert: true })).error);
+  await attach(800, 1600, true);
+  assert.equal(ok(await ownPhotos.list(member.id)).length, 1);
+  await page.reload();
+  const bench = page.getByRole("button", { name: /Bench press/ });
+  await bench.scrollIntoViewIfNeeded();
+  await bench.locator("img").waitFor();
+  await bench.click();
+  page.once("dialog", (d) => d.accept());
+  await click("Foto verwijderen");
+  await page.getByText("Foto verwijderd.").waitFor();
+  assert.equal(ok(await ownPhotos.list(member.id)).length, 0);
+  await attach(1600, 800);
+  await click("← Terug");
+  console.log(
+    "Private shared-exercise photo, resizing, replacement and removal passed",
+  );
   await click("Nieuwe oefening");
   await page.getByLabel("Naam").fill("Test curl");
   await page.getByLabel("Spiergroep").selectOption("biceps");
@@ -217,6 +279,10 @@ try {
     await service.storage.from(bucket).remove([path]);
   }
   assert.equal(await member.call("delete", member.id), 200);
+  assert.equal(
+    ok(await service.storage.from(equipment).list(member.id)).length,
+    0,
+  );
   ids.splice(ids.indexOf(member.id), 1);
   assert.equal(await admin.call("promote", invited.id), 200);
   assert.equal(
