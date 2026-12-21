@@ -315,14 +315,38 @@ try {
   await click("Training starten");
   await page.getByLabel("kg", { exact: true }).first().fill("32,5");
   await page.getByLabel("Herhalingen", { exact: true }).first().fill("9");
-  await click("Set 1");
+  await page.evaluate(() => {
+    window.tones = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.tones++;
+      return start.apply(this, args);
+    };
+  });
+  await click("Eindpiep uit");
+  await page.waitForFunction(() => window.tones === 1);
+  await click("Test piep");
+  await page.waitForFunction(() => window.tones === 2);
+  await click("Set 1 klaar · start 1:30 rust");
+  await page.getByText("Je rust nu").waitFor();
+  await click("+15 s");
+  assert.match(await page.getByRole("timer").innerText(), /1:4[0-5]/);
+  await click("✓ Set 1 · Bewerken");
+  assert.equal(await page.getByRole("timer").count(), 0);
+  await click("Set 1 klaar · start 1:30 rust");
   await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
-  await click("Stop");
+  await click("Rust stoppen");
+  assert.equal(await page.evaluate(() => window.tones), 2);
   await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.context().setOffline(true);
   await page.reload();
-  await page.locator('button[aria-label="Set 1"][aria-pressed=true]').waitFor();
+  await page
+    .getByRole("button", { name: "✓ Set 1 · Bewerken", pressed: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Eindpiep aan", pressed: true })
+    .waitFor();
   assert.equal(
     await page.getByLabel("kg", { exact: true }).first().inputValue(),
     "32,5",
@@ -334,7 +358,11 @@ try {
   );
 
   await page.getByLabel("kg", { exact: true }).nth(1).fill("33");
-  await click("Set 2");
+  await click("Set 2 klaar · start 1:30 rust");
+  await page.getByText("Je rust nu").waitFor();
+  await page.clock.setFixedTime(new Date(Date.now() + 91000));
+  await page.getByText("Rust voorbij").waitFor();
+  await click("Verder");
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /Afronden/ }).click();
   await page.getByText("Training voltooid").waitFor();
@@ -397,6 +425,12 @@ try {
   );
   console.log("Promotion and resend passed");
   console.log("Private storage, blocking, unblocking and self deletion passed");
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS) {
+    const location = error.stack?.match(/local\.mjs:\d+/)?.[0];
+    console.error(`::error::Account check failed at ${location}`);
+  }
+  throw error;
 } finally {
   for (const id of ids) {
     await service.from("members").update({ role: "member" }).eq("id", id);

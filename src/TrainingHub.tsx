@@ -1,3 +1,4 @@
+import { RestTimer, RestSetting, useRestSound, duration } from "./RestTimer";
 import { useEffect, useRef, useState } from "react";
 import { api, type Translate } from "./client";
 import { Plans, type Plan, type Exercise } from "./Plans";
@@ -318,10 +319,8 @@ function Recorder({
     [dirty, writing] = useState(false),
     [ending, end] = useState(false);
   const [pick, choose] = useState("");
-  const audio = useRef<AudioContext | null>(null);
-  const [sound, switchSound] = useState(false);
   const rest = Math.max(0, Math.ceil((draft.until - now) / 1000));
-  const notified = useRef(0);
+  const sound = useRestSound(draft.owner, draft.until, rest);
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 500);
     let lock: WakeLockSentinel | undefined,
@@ -343,23 +342,8 @@ function Recorder({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", wake);
       void lock?.release();
-      void audio.current?.close();
     };
   }, []);
-  useEffect(() => {
-    if (!draft.until || rest || notified.current === draft.until) return;
-    notified.current = draft.until;
-    navigator.vibrate?.(250);
-    if (sound && audio.current) {
-      const ctx = audio.current;
-      const beep = ctx.createOscillator();
-      const gain = ctx.createGain();
-      gain.gain.value = 0.12;
-      beep.connect(gain).connect(ctx.destination);
-      beep.start();
-      beep.stop(ctx.currentTime + 0.35);
-    }
-  }, [draft.until, rest, sound]);
   const current = draft.items[draft.index];
   const done = completed(draft.items);
   const previous = current
@@ -431,7 +415,7 @@ function Recorder({
   return (
     <section className="plans my-4">
       <strong>
-        {draft.name} ·{" "}
+        {draft.name} · {t("Trainingsduur", "Workout time")}{" "}
         {clock(Math.max(0, Math.floor((now - draft.started) / 1000)))}
       </strong>
       <p role="status">
@@ -445,24 +429,14 @@ function Recorder({
             : t("Bewaard op dit toestel", "Saved on this device")}
       </p>
       <fieldset className="grid gap-3 min-w-0" disabled={failed || ending}>
-        {draft.until > 0 && (
-          <div className="panel p-3 flex flex-wrap gap-2 items-center">
-            <strong className="accent">
-              {rest
-                ? t("Rust", "Rest") + " " + clock(rest)
-                : t("Rust voorbij", "Rest over")}
-            </strong>
-            <button
-              onClick={() =>
-                update({ until: Math.max(Date.now(), draft.until) + 15000 })
-              }
-            >
-              +15 s
-            </button>
-            <button onClick={() => update({ until: 0 })}>
-              {t("Stop", "Stop")}
-            </button>
-          </div>
+        {current && (
+          <RestTimer
+            draft={draft}
+            remaining={rest}
+            t={t}
+            update={update}
+            sound={sound}
+          />
         )}
         {current && (
           <>
@@ -470,14 +444,31 @@ function Recorder({
               {draft.index + 1}/{draft.items.length} · {current.name}
             </h2>
             <p>
-              {unit(current.mode, t)} · {current.target_sets} sets{" "}
+              {unit(current.mode, t)} ·{" "}
+              {current.sets.filter((s) => s.done).length}/{current.sets.length}{" "}
+              {t("sets klaar", "sets done")}
               {current.reps_min > 0 &&
-                "× " +
+                " · " +
+                  t("Doel ", "Target ") +
                   current.reps_min +
                   (current.reps_max !== current.reps_min
                     ? "–" + current.reps_max
-                    : "")}
+                    : "") +
+                  " reps"}
             </p>
+            {!draft.until && (
+              <RestSetting
+                t={t}
+                seconds={current.rest_seconds}
+                change={(rest_seconds) => modify({ rest_seconds })}
+              />
+            )}
+            <small>
+              {t(
+                "Vul je resultaat in en bevestig de set. De rust start dan automatisch als je een rusttijd hebt ingesteld.",
+                "Enter your result and confirm the set. Rest starts automatically if a rest time is set.",
+              )}
+            </small>
             {previous.length > 0 && (
               <small>
                 {t("Vorige keer", "Previous")} ·{" "}
@@ -494,17 +485,38 @@ function Recorder({
                 const sets = current.sets.map((entry, j) =>
                   i === j ? { ...entry, ...patch } : entry,
                 );
-                modify(
-                  { sets },
-                  patch.done
-                    ? current.rest_seconds
-                      ? Date.now() + current.rest_seconds * 1000
-                      : 0
-                    : draft.until,
-                );
+                if (patch.done === undefined) {
+                  modify({ sets });
+                  return;
+                }
+                const origin = draft.restFrom;
+                const cancel =
+                  !origin || (origin.index === draft.index && origin.set === i);
+                const start = patch.done && current.rest_seconds > 0;
+                const time = Date.now();
+                tick(time);
+                if (start && sound.enabled) void sound.prepare();
+                update({
+                  items: draft.items.map((m, j) =>
+                    j === draft.index ? { ...m, sets } : m,
+                  ),
+                  until: start
+                    ? time + current.rest_seconds * 1000
+                    : cancel
+                      ? 0
+                      : draft.until,
+                  restFrom: start
+                    ? { index: draft.index, set: i }
+                    : cancel
+                      ? undefined
+                      : origin,
+                });
               }
               return (
-                <div key={i} className="panel p-3 flex items-end gap-2">
+                <div
+                  key={i}
+                  className="panel p-3 flex flex-wrap items-end gap-2"
+                >
                   <strong className="pb-3">{i + 1}</strong>
                   {current.mode !== "body" && (
                     <label className="flex-1">
@@ -527,12 +539,31 @@ function Recorder({
                     />
                   </label>
                   <button
+                    className={
+                      "w-full " +
+                      (i === current.sets.findIndex((entry) => !entry.done) &&
+                      valid(s)
+                        ? "cta"
+                        : "")
+                    }
                     aria-pressed={s.done}
-                    disabled={!valid(s)}
-                    aria-label={t("Set ", "Set ") + (i + 1)}
+                    disabled={!valid(s) || (!s.done && rest > 0)}
                     onClick={() => change({ done: !s.done })}
                   >
-                    ✓
+                    {s.done
+                      ? t(
+                          "✓ Set " + (i + 1) + " · Bewerken",
+                          "✓ Set " + (i + 1) + " · Edit",
+                        )
+                      : t(
+                          "Set " + (i + 1) + " klaar",
+                          "Set " + (i + 1) + " done",
+                        ) +
+                        (current.rest_seconds
+                          ? " · start " +
+                            duration(current.rest_seconds) +
+                            t(" rust", " rest")
+                          : "")}
                   </button>
                 </div>
               );
@@ -549,41 +580,6 @@ function Recorder({
             >
               + Set
             </button>
-            <div className="flex flex-wrap gap-2 items-center">
-              <span>
-                {t("Rust", "Rest")} {current.rest_seconds} s
-              </span>
-              <button
-                onClick={() =>
-                  modify({
-                    rest_seconds: Math.max(0, current.rest_seconds - 15),
-                  })
-                }
-              >
-                −15
-              </button>
-              <button
-                onClick={() =>
-                  modify({
-                    rest_seconds: Math.min(3600, current.rest_seconds + 15),
-                  })
-                }
-              >
-                +15
-              </button>
-              {typeof AudioContext !== "undefined" && (
-                <button
-                  aria-pressed={sound}
-                  onClick={() => {
-                    audio.current ??= new AudioContext();
-                    void audio.current.resume();
-                    switchSound(!sound);
-                  }}
-                >
-                  {t("Geluid", "Sound")}
-                </button>
-              )}
-            </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 disabled={!draft.index}
@@ -609,30 +605,52 @@ function Recorder({
             </div>
           </>
         )}
-        <label>
-          {t("Oefening", "Exercise")}
-          <select value={pick} onChange={(e) => choose(e.target.value)}>
-            <option value="">
-              {t("Kies een oefening", "Choose exercise")}
-            </option>
-            {draft.library.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name} · {e.equipment}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button disabled={!pick} onClick={() => add(false)}>
-          {t("Toevoegen", "Add")}
-        </button>
-        {current && (
-          <button
-            disabled={!pick || current.sets.some((s) => s.done)}
-            onClick={() => add(true)}
-          >
-            {t("Vervangen", "Replace")}
-          </button>
+        {current && current.sets.every((s) => s.done) && (
+          <p role="status">
+            {draft.index + 1 === draft.items.length
+              ? t(
+                  "Laatste oefening klaar. Je kunt meteen afronden.",
+                  "Last exercise done. You can finish now.",
+                )
+              : t(
+                  "Oefening klaar. Tik op Volgende. De rust loopt door.",
+                  "Exercise done. Tap Next. Rest continues.",
+                )}
+          </p>
         )}
+        <details open={!current}>
+          <summary>
+            {current
+              ? t("Oefening toevoegen of vervangen", "Add or replace exercise")
+              : t("Kies je eerste oefening", "Choose your first exercise")}
+          </summary>
+          <div className="grid gap-2">
+            <label>
+              {t("Oefening", "Exercise")}
+              <select value={pick} onChange={(e) => choose(e.target.value)}>
+                <option value="">
+                  {t("Kies een oefening", "Choose exercise")}
+                </option>
+                {draft.library.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name} · {e.equipment}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button disabled={!pick} onClick={() => add(false)}>
+              {t("Toevoegen", "Add")}
+            </button>
+            {current && (
+              <button
+                disabled={!pick || current.sets.some((s) => s.done)}
+                onClick={() => add(true)}
+              >
+                {t("Vervangen", "Replace")}
+              </button>
+            )}
+          </div>
+        </details>
         <button
           className="cta"
           disabled={dirty || !done.length}

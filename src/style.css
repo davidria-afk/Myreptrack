@@ -361,3 +361,38 @@ summary {
   opacity: 0.45;
   cursor: default;
 }
+.rest-box {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  background: var(--panel);
+  padding: 12px;
+  border-radius: 14px;
+}
+.rest-box button {
+  border: 1px solid var(--line);
+  gap: 6px;
+  padding: 0 12px;
+}
+.rest-live {
+  position: sticky;
+  top: 6px;
+  z-index: 3;
+  box-shadow: 0 6px 20px #0003;
+  border: 2px solid var(--green);
+}
+.countdown {
+  font:
+    800 42px/1 "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+}
+.plans fieldset button:disabled {
+  opacity: 0.55;
+}
+@media (max-height: 500px) {
+  .rest-live {
+    position: static;
+  }
+}
