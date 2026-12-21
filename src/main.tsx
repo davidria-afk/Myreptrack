@@ -1,4 +1,3 @@
-import { TrainingHub } from "./TrainingHub";
 import { AppUpdate } from "./AppUpdate";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { Auth } from "./Auth";
@@ -28,6 +27,9 @@ import {
 import { routes, route, library } from "./model";
 import "@fontsource/barlow-condensed/latin-800.css";
 import "./style.css";
+const TrainingHub = lazy(async () => ({
+  default: (await import("./TrainingHub")).TrainingHub,
+}));
 const Trends = lazy(() => import("./Trends"));
 const icons = [Home, Dumbbell, Library, ChartNoAxesCombined, PersonStanding];
 type Translate = (nl: string, en: string) => string;
@@ -314,7 +316,9 @@ function App() {
           {page === "home" && <Dashboard t={t} />}
           {page === "training" &&
             (member ? (
-              <TrainingHub owner={member.id} key={member.id} t={t} />
+              <Suspense fallback="…">
+                <TrainingHub owner={member.id} key={member.id} t={t} />
+              </Suspense>
             ) : (
               <Training t={t} />
             ))}

@@ -1,4 +1,3 @@
-import { active, pending } from "./workout";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   api,
@@ -19,6 +18,7 @@ export function Auth({
 }) {
   const [id, identify] = useState<string | null>();
   const [member, setMember] = useState<Member>();
+  const [offline, setOffline] = useState(false);
   const [denied, deny] = useState(false);
   const [mode, show] = useState(
     ["invite", "recovery"].includes(linkType ?? "") ? "change" : "login",
@@ -47,11 +47,13 @@ export function Auth({
     async function check() {
       if (!navigator.onLine) {
         const owner = id!;
-        const stored = await Promise.all([
-          active.get(owner),
-          pending(owner),
-        ]).catch(() => null);
+        const stored = await import("./workout")
+          .then(({ active, pending }) =>
+            Promise.all([active.get(owner), pending(owner)]),
+          )
+          .catch(() => null);
         if (!valid) return;
+        setOffline(true);
         if (stored && (stored[0] || stored[1].length)) {
           setMember({ id: owner, role: "member", blocked: false });
           deny(false);
@@ -65,6 +67,7 @@ export function Auth({
         .single();
       if (!valid) return;
       if (error && !navigator.onLine) return;
+      setOffline(false);
       if (!data || data.blocked) {
         deny(true);
         setMember(undefined);
@@ -107,7 +110,14 @@ export function Auth({
         </h1>
         <small>{t("Alleen op uitnodiging", "By invitation only")}</small>
         {id === undefined || (id && !member && !denied) ? (
-          <p>{t("Even geduld…", "Loading…")}</p>
+          <p>
+            {offline
+              ? t(
+                  "Maak verbinding om je account te laden.",
+                  "Connect to load your account.",
+                )
+              : t("Even geduld…", "Loading…")}
+          </p>
         ) : denied ? (
           <>
             <p>

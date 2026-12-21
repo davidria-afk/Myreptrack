@@ -2,7 +2,10 @@ import { execFileSync, spawn } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { createServer } from "vite";
+import { build, preview } from "vite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const env = JSON.parse(
   execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }),
 );
@@ -34,14 +37,19 @@ const edge = spawn(
     stdio: "inherit",
   },
 );
-const server = await createServer({
-  server: { host: "127.0.0.1", port: 5185, strictPort: true },
+const outDir = mkdtempSync(join(tmpdir(), "mrt-offline-"));
+await build({
+  build: { outDir },
   define: {
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(url),
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(
       env.ANON_KEY,
     ),
   },
+});
+const server = await preview({
+  build: { outDir },
+  preview: { host: "127.0.0.1", port: 5185, strictPort: true },
 });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
@@ -111,7 +119,6 @@ async function account(role) {
   return { id: user.id, email, db, call };
 }
 try {
-  await server.listen();
   const admin = await account("admin");
   const member = await account("member");
   const email = "invite" + random + "@example.com";
@@ -312,6 +319,8 @@ try {
   await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
   await click("Stop");
   await page.getByText("Bewaard op dit toestel", { exact: true }).waitFor();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.context().setOffline(true);
   await page.reload();
   await page.locator('button[aria-label="Set 1"][aria-pressed=true]').waitFor();
   assert.equal(
@@ -323,7 +332,7 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
-  await page.context().setOffline(true);
+
   await page.getByLabel("kg", { exact: true }).nth(1).fill("33");
   await click("Set 2");
   page.once("dialog", (d) => d.accept());
@@ -394,6 +403,6 @@ try {
     await service.auth.admin.deleteUser(id);
   }
   await browser.close();
-  await server.close();
+  await server.httpServer.close();
   edge.kill();
 }

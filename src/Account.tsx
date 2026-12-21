@@ -1,4 +1,3 @@
-import { active, pending } from "./workout";
 import { useEffect, useState } from "react";
 import { api, type Translate, type Member } from "./client";
 type Props = { t: Translate; member: Member };
@@ -157,9 +156,15 @@ export function Account({ member, t }: Props) {
         disabled={busy}
         onClick={() =>
           run(async () => {
+            const hasLocal = await import("./workout")
+              .then(
+                async ({ active, pending }) =>
+                  !!(await active.get(member.id)) ||
+                  (await pending(member.id)).length > 0,
+              )
+              .catch(() => true);
             if (
-              ((await active.get(member.id)) ||
-                (await pending(member.id)).length) &&
+              hasLocal &&
               !confirm(
                 t(
                   "Je training staat nog op dit toestel. Meld hier opnieuw aan om ze te hervatten of te synchroniseren. Toch afmelden?",
