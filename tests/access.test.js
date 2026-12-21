@@ -36,6 +36,9 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/20261221000100_plans.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/20261222000100_sessions.sql", "utf8"),
+  );
   for (const id of [a, b, admin, outsider]) {
     await db.query("insert into auth.users(id) values($1)", [id]);
     if (id !== outsider)
@@ -149,11 +152,38 @@ test("plans enforce ownership, atomic edits, valid targets and revision checks",
   await expect(save(a, rev)).rejects.toThrow("Plan changed");
   for (const user of [admin, b, outsider]) {
     await login(user);
+    expect(await rows("select * from workout_sessions")).toEqual([]);
     expect(await rows("select * from workout_plans")).toEqual([]);
     expect(await rows("select * from workout_plan_exercises")).toEqual([]);
     await expect(save(a, next)).rejects.toThrow();
     await expect(save(user)).rejects.toThrow();
     await expect(rows("delete from workout_plan_exercises")).rejects.toThrow();
+  }
+});
+test("sessions are private, immutable and safe to replay", async () => {
+  await login(a);
+  const item = {
+    exercise_id: a,
+    name: "Press",
+    mode: "total",
+    sets: [{ kg: 45, reps: 8 }],
+  };
+  const send = (owner, items) =>
+    db.query(
+      "insert into workout_sessions(owner_id,id,name,started_at,finished_at,items) values($1,$2,'A',now(),now(),$3) on conflict(owner_id,id) do nothing returning id",
+      [owner, a, JSON.stringify(items)],
+    );
+  await expect(send(a, [])).rejects.toThrow();
+  await expect(
+    send(a, [{ ...item, sets: [{ kg: 2, reps: 0 }] }]),
+  ).rejects.toThrow();
+  expect((await send(a, [item])).rows).toHaveLength(1);
+  expect((await send(a, [item])).rows).toHaveLength(0);
+  await expect(rows("delete from workout_sessions")).rejects.toThrow();
+  for (const user of [admin, b, outsider]) {
+    await login(user);
+    expect(await rows("select * from workout_sessions")).toEqual([]);
+    await expect(send(a, [item])).rejects.toThrow();
   }
 });
 test("block revokes access even with existing session", async () => {
@@ -164,6 +194,7 @@ test("block revokes access even with existing session", async () => {
   );
   await login(a);
   expect(await rows("select * from profiles")).toEqual([]);
+  expect(await rows("select * from workout_sessions")).toEqual([]);
   expect(await rows("select * from workout_plans")).toEqual([]);
   expect(await rows("select * from storage.objects")).toEqual([]);
 });
