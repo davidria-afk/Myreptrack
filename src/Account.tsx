@@ -156,6 +156,23 @@ export function Account({ member, t }: Props) {
         disabled={busy}
         onClick={() =>
           run(async () => {
+            const hasLocal = await import("./workout")
+              .then(
+                async ({ active, pending }) =>
+                  !!(await active.get(member.id)) ||
+                  (await pending(member.id)).length > 0,
+              )
+              .catch(() => true);
+            if (
+              hasLocal &&
+              !confirm(
+                t(
+                  "Je training staat nog op dit toestel. Meld hier opnieuw aan om ze te hervatten of te synchroniseren. Toch afmelden?",
+                  "Your workout is still on this device. Sign in here again to resume or sync. Sign out anyway?",
+                ),
+              )
+            )
+              return;
             const { error } = await api().auth.signOut({ scope: "local" });
             if (error) throw error;
           })

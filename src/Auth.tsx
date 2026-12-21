@@ -18,6 +18,7 @@ export function Auth({
 }) {
   const [id, identify] = useState<string | null>();
   const [member, setMember] = useState<Member>();
+  const [offline, setOffline] = useState(false);
   const [denied, deny] = useState(false);
   const [mode, show] = useState(
     ["invite", "recovery"].includes(linkType ?? "") ? "change" : "login",
@@ -44,12 +45,29 @@ export function Auth({
     if (!id) return;
     let valid = true;
     async function check() {
-      const { data } = await api()
+      if (!navigator.onLine) {
+        const owner = id!;
+        const stored = await import("./workout")
+          .then(({ active, pending }) =>
+            Promise.all([active.get(owner), pending(owner)]),
+          )
+          .catch(() => null);
+        if (!valid) return;
+        setOffline(true);
+        if (stored && (stored[0] || stored[1].length)) {
+          setMember({ id: owner, role: "member", blocked: false });
+          deny(false);
+        }
+        return;
+      }
+      const { data, error } = await api()
         .from("members")
         .select("id,role,blocked")
         .eq("id", id)
         .single();
       if (!valid) return;
+      if (error && !navigator.onLine) return;
+      setOffline(false);
       if (!data || data.blocked) {
         deny(true);
         setMember(undefined);
@@ -61,9 +79,11 @@ export function Auth({
     }
     void check();
     window.addEventListener("focus", check);
+    window.addEventListener("online", check);
     return () => {
       valid = false;
       window.removeEventListener("focus", check);
+      window.removeEventListener("online", check);
     };
   }, [id]);
   if (member && member.id === id && mode !== "change") return children(member);
@@ -90,7 +110,14 @@ export function Auth({
         </h1>
         <small>{t("Alleen op uitnodiging", "By invitation only")}</small>
         {id === undefined || (id && !member && !denied) ? (
-          <p>{t("Even geduld…", "Loading…")}</p>
+          <p>
+            {offline
+              ? t(
+                  "Maak verbinding om je account te laden.",
+                  "Connect to load your account.",
+                )
+              : t("Even geduld…", "Loading…")}
+          </p>
         ) : denied ? (
           <>
             <p>
@@ -115,9 +142,12 @@ export function Auth({
               tell("");
               try {
                 if (reset) {
-                  const { error } = await api().auth.resetPasswordForEmail(email, {
-                    redirectTo: callback,
-                  });
+                  const { error } = await api().auth.resetPasswordForEmail(
+                    email,
+                    {
+                      redirectTo: callback,
+                    },
+                  );
                   if (error) throw error;
                   tell(
                     t(

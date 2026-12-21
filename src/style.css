@@ -307,6 +307,7 @@ summary {
   gap: 14px;
   padding: 22px;
 }
+.plans input,
 .plans select,
 .library select,
 .library input,
