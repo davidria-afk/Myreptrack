@@ -344,7 +344,9 @@ try {
   await page
     .getByRole("button", { name: "✓ Set 1 · Bewerken", pressed: true })
     .waitFor();
-  await page.getByText("Eindpiep aan").waitFor();
+  await page
+    .getByRole("button", { name: "Eindpiep aan", pressed: true })
+    .waitFor();
   assert.equal(
     await page.getByLabel("kg", { exact: true }).first().inputValue(),
     "32,5",
