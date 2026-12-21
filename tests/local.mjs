@@ -423,6 +423,12 @@ try {
   );
   console.log("Promotion and resend passed");
   console.log("Private storage, blocking, unblocking and self deletion passed");
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS) {
+    const location = error.stack?.match(/local\.mjs:\d+/)?.[0];
+    console.error(`::error::Account check failed at ${location}`);
+  }
+  throw error;
 } finally {
   for (const id of ids) {
     await service.from("members").update({ role: "member" }).eq("id", id);
