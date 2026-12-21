@@ -313,7 +313,7 @@ function App() {
           {page === "training" && <Training t={t} />}
           {page === "exercises" &&
             (member ? (
-              <ExerciseLibrary key={member.id} t={t} />
+              <ExerciseLibrary owner={member.id} key={member.id} t={t} />
             ) : (
               <Exercises t={t} />
             ))}

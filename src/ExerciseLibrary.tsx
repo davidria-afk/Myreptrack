@@ -1,3 +1,4 @@
+import { ExercisePhoto, PrivateImage, usePhotos } from "./ExercisePhoto";
 import { useEffect, useState } from "react";
 import { Plus, Star, ChevronRight } from "lucide-react";
 import { api, type Translate } from "./client";
@@ -32,7 +33,8 @@ function copy({
 }: Exercise) {
   return { name, muscle, equipment, weight_mode, instructions };
 }
-export function ExerciseLibrary({ t }: { t: Translate }) {
+export function ExerciseLibrary({ t, owner }: { t: Translate; owner: string }) {
+  const photos = usePhotos(owner);
   const muscles: Record<string, string> = {
     chest: t("Borst", "Chest"),
     back: t("Rug", "Back"),
@@ -270,6 +272,21 @@ export function ExerciseLibrary({ t }: { t: Translate }) {
         <div className="account panel">
           {back}
           <h2>{current.name}</h2>
+          {photos.state === "ready" ? (
+            <ExercisePhoto
+              key={current.id}
+              t={t}
+              photo={photos.forExercise(current.id)}
+              busy={busy}
+              setBusy={setBusy}
+            />
+          ) : photos.state === "failed" ? (
+            <button onClick={photos.retry}>
+              {t("Foto’s opnieuw laden", "Retry loading photos")}
+            </button>
+          ) : (
+            <p>{t("Foto’s laden…", "Loading photos…")}</p>
+          )}
           <p>
             {muscles[current.muscle]} · {current.equipment} ·{" "}
             {modes[current.weight_mode]}
@@ -391,6 +408,13 @@ export function ExerciseLibrary({ t }: { t: Translate }) {
                 className="row w-full text-left"
                 onClick={() => open(e.id)}
               >
+                {photos.forExercise(e.id).exists && (
+                  <PrivateImage
+                    path={photos.forExercise(e.id).path}
+                    alt=""
+                    small
+                  />
+                )}
                 <span className="flex-1">
                   {e.name}
                   <small className="block font-normal">

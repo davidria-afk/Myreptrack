@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-const redirectTo = Deno.env.get("APP_URL") ?? "https://davidria-afk.github.io/Myreptrack/";
+const redirectTo =
+  Deno.env.get("APP_URL") ?? "https://davidria-afk.github.io/Myreptrack/";
 const headers = {
   "Access-Control-Allow-Origin": new URL(redirectTo).origin,
   "Access-Control-Allow-Headers":
@@ -54,9 +55,48 @@ export async function accounts(req: Request) {
     }
     if (typeof id !== "string" || (id === user.id && !self))
       return respond(400);
-    const { data: target } = await members.select("role").eq("id", id).single();
-    if (!target || (target.role === "admin" && !self)) return respond(403);
+    const { data: target } = await members
+      .select("id,role")
+      .eq("id", id)
+      .single();
+    if (!target || target.id !== id || (target.role === "admin" && !self))
+      return respond(403);
     if (action === "delete") {
+      // Check succession before purging files. The DB trigger is still authoritative.
+      if (target.role === "admin") {
+        const { data: successors } = await members
+          .select("id")
+          .eq("role", "admin")
+          .eq("blocked", false)
+          .neq("id", id)
+          .limit(1);
+        if (!successors?.length) return respond(409);
+      }
+      const bucket = server.storage.from("equipment-photos");
+      // Only remove exercise JPEGs in this exact user folder.
+      const paths: string[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const { data: files, error } = await bucket.list(target.id, {
+          limit: 100,
+          offset,
+          sortBy: { column: "name", order: "asc" },
+        });
+        if (error || !files) return respond(409);
+        for (const file of files) {
+          if (
+            !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.jpg$/.test(
+              file.name,
+            )
+          )
+            return respond(409);
+          paths.push(target.id + "/" + file.name);
+        }
+        if (files.length < 100) break;
+      }
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await bucket.remove(paths.slice(i, i + 100));
+        if (error) return respond(409);
+      }
       const { error } = await server.auth.admin.deleteUser(id);
       return respond(error ? 409 : 200);
     }

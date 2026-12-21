@@ -177,8 +177,8 @@ export function Account({ member, t }: Props) {
           if (
             confirm(
               t(
-                "Account en profiel definitief verwijderen?",
-                "Permanently delete account and profile?",
+                "Account, profiel en oefenfoto’s definitief verwijderen?",
+                "Permanently delete account, profile and exercise photos?",
               ),
             )
           )
@@ -288,8 +288,10 @@ export function Directory({ t, member }: Props) {
                 onClick={() => {
                   if (
                     confirm(
-                      t("Definitief verwijderen? ", "Permanently delete? ") +
-                        entry.email,
+                      t(
+                        "Account en oefenfoto’s definitief verwijderen? ",
+                        "Permanently delete account and exercise photos? ",
+                      ) + entry.email,
                     )
                   )
                     act("delete", entry);
